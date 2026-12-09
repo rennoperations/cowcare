@@ -29,9 +29,11 @@ Versi web juga bisa dipublikasikan ke GitHub Pages lewat workflow `pages.yml` (a
 | `web/` | Aplikasi (HTML/CSS/JS), mesin inferensi `engine.js`, skor `scoring.js`, model, foto contoh |
 | `android/` | Proyek Android Studio (Java, WebView, minSdk 24) yang membungkus `web/` menjadi APK |
 | `tools/export_model/` | Konversi checkpoint PyTorch ke bobot aplikasi (tanpa PyTorch) |
+| `tools/kmeans/` | `kmeans_cowcare.py`: peragaan K-means kelompok risiko kandang (sama dengan `kmeans()` di `web/scoring.js`), jalankan `python tools/kmeans/kmeans_cowcare.py` |
 | `.github/workflows/` | Build APK otomatis dan deploy GitHub Pages |
 | `REVISI_DESAIN_3_Faktor_Terbesar_COWCARE.docx` | Desain terbaru hasil revisi dosen: 3 faktor terbesar |
 | `docs/` | LKP 3, LKP P4, LKP 5, LKP P6, PMK 3 Bab V, dan PPT (versi sebelum revisi) |
+| `docs/laporan_akhir/` | Laporan akhir dan PPTX Demo Day (sesuai model v5a), skrip presentasi 3 pembicara, penjelasan alur/model/kelas/K-means |
 | `wireframe/` | 3 wireframe Figma: Beranda, Periksa Sapi, Hasil |
 | `dataset_kurasi/` | Manifest, laporan audit standar WOAH/FAO-EuFMD, template pelabelan, contact sheet, dan PoC |
 
