@@ -5,7 +5,7 @@
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   var view = $("#view");
   var Android = window.CowCareAndroid || null; // jembatan native bila berjalan di APK
-  var APP_VERSION = "1.3.0";
+  var APP_VERSION = "1.3.2";
 
   // ---------- penyimpanan lokal (hanya di HP) ----------
   var store = {
@@ -123,12 +123,18 @@
     g.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, size, size);
     return c.toDataURL("image/jpeg", q || 0.7);
   }
-  function readFile(file) {
+  function readOnce(file) {
     return new Promise(function (res, rej) {
       var fr = new FileReader();
       fr.onload = function () { res(fr.result); };
       fr.onerror = function () { rej(new Error("Gagal membaca berkas")); };
       fr.readAsDataURL(file);
+    });
+  }
+  // Sebagian galeri HP belum siap saat dibaca pertama kali (berkas cloud, ukuran berubah): coba ulang dulu
+  function readFile(file) {
+    return readOnce(file).catch(function () {
+      return new Promise(function (r) { setTimeout(r, 600); }).then(function () { return readOnce(file); });
     });
   }
 
