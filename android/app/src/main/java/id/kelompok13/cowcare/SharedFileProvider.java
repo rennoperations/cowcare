@@ -25,7 +25,17 @@ public class SharedFileProvider extends ContentProvider {
         return new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(fileName).build();
     }
 
-    private File fileFor(Uri uri) throws FileNotFoundException {
+    private static final String[][] IMAGE_TYPES = {
+            {"image/png", ".png"}, {"image/webp", ".webp"}, {"image/gif", ".gif"}, {"image/svg+xml", ".svg"},
+            {"image/heic", ".heic"}, {"image/heif", ".heif"}, {"image/bmp", ".bmp"}, {"image/jpeg", ".jpg"}};
+
+    /** Ekstensi berkas salinan sesuai tipe aslinya, agar WebView memakai decoder yang benar. */
+    static String extFor(String mime) {
+        if (mime != null) for (String[] t : IMAGE_TYPES) if (t[0].equals(mime)) return t[1];
+        return ".jpg";
+    }
+
+        private File fileFor(Uri uri) throws FileNotFoundException {
         String name = uri.getLastPathSegment();
         if (name == null || name.contains("/") || name.contains("..")) throw new FileNotFoundException("nama tidak sah");
         if (getContext() == null) throw new FileNotFoundException("context");
@@ -46,6 +56,7 @@ public class SharedFileProvider extends ContentProvider {
         if (n == null) return "application/octet-stream";
         if (n.endsWith(".csv")) return "text/csv";
         if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
+        for (String[] t : IMAGE_TYPES) if (n.endsWith(t[1])) return t[0];
         return "application/octet-stream";
     }
 

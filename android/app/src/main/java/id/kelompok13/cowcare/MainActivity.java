@@ -51,12 +51,14 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 41;
     private static final int REQ_SAVE = 42;
     private static final int MAX_FILE_CHARS = 20 * 1024 * 1024;
+    private static final long MAX_PHOTO_BYTES = 25L * 1024 * 1024;
     private static final String PENDING_SAVE = "cadangan_tertunda.json";
     private String pendingSaveMem;
 
     private WebView web;
     private ValueCallback<Uri[]> pendingChooser;
     private Uri pendingCameraUri;
+    private boolean pendingImage;
 
     private static final Map<String, String> MIME = new HashMap<>();
     static {
@@ -183,6 +185,7 @@ public class MainActivity extends Activity {
 
             boolean image = true;
             for (String t : params.getAcceptTypes()) if (t != null && (t.contains("json") || t.equals(".json"))) image = false;
+            pendingImage = image;
 
             Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
             pick.addCategory(Intent.CATEGORY_OPENABLE);
@@ -213,6 +216,8 @@ public class MainActivity extends Activity {
         try {
             File dir = new File(getCacheDir(), SharedFileProvider.DIR);
             if (!dir.exists() && !dir.mkdirs()) return null;
+            File[] old = dir.listFiles((d, n) -> n.startsWith("foto_"));
+            if (old != null) for (File o : old) if (!o.delete()) o.deleteOnExit();
             File f = new File(dir, "foto_" + System.currentTimeMillis() + ".jpg");
             if (!f.exists() && !f.createNewFile()) return null;
             pendingCameraUri = SharedFileProvider.uriFor(f.getName());
@@ -253,14 +258,50 @@ public class MainActivity extends Activity {
             return;
         }
         if (requestCode != REQ_FILE || pendingChooser == null) return;
-        Uri[] result = null;
+        ValueCallback<Uri[]> cb = pendingChooser;
+        Uri picked = null;
         if (resultCode == RESULT_OK) {
-            if (data != null && data.getData() != null) result = new Uri[]{data.getData()};
-            else if (pendingCameraUri != null) result = new Uri[]{pendingCameraUri};
+            if (data != null && data.getData() != null) picked = data.getData();
+            else if (pendingCameraUri != null) picked = pendingCameraUri;
         }
-        pendingChooser.onReceiveValue(result);
         pendingChooser = null;
         pendingCameraUri = null;
+        // hanya foto yang disalin; berkas cadangan JSON tetap dibaca langsung agar tidak tertinggal di disk
+        if (picked == null || !pendingImage || SharedFileProvider.AUTHORITY.equals(picked.getAuthority())) {
+            cb.onReceiveValue(picked == null ? null : new Uri[]{picked});
+            return;
+        }
+        // Foto dari galeri/Google Photos disalin dulu ke cache aplikasi. Sebagian galeri melaporkan ukuran
+        // berkas yang berbeda dari isi sebenarnya (atau masih mengunduh dari cloud), sehingga pembacaan
+        // pertama oleh WebView gagal ("Gagal membaca berkas") dan pengguna harus memilih ulang.
+        final Uri src = picked;
+        new Thread(() -> {
+            Uri local = copyToCache(src);
+            runOnUiThread(() -> cb.onReceiveValue(new Uri[]{local != null ? local : src}));
+        }).start();
+    }
+
+    private Uri copyToCache(Uri src) {
+        File dir = new File(getCacheDir(), SharedFileProvider.DIR);
+        if (!dir.exists() && !dir.mkdirs()) return null;
+        File[] old = dir.listFiles((d, n) -> n.startsWith("pilih_"));
+        if (old != null) for (File o : old) if (!o.delete()) o.deleteOnExit();
+        File f = new File(dir, "pilih_" + System.currentTimeMillis() + SharedFileProvider.extFor(getContentResolver().getType(src)));
+        long total = 0;
+        try (InputStream in = getContentResolver().openInputStream(src);
+             OutputStream out = new FileOutputStream(f)) {
+            if (in == null) throw new IOException("stream");
+            byte[] buf = new byte[65536];
+            for (int n; (n = in.read(buf)) > 0; ) {
+                total += n;
+                if (total > MAX_PHOTO_BYTES) throw new IOException("terlalu besar");
+                out.write(buf, 0, n);
+            }
+        } catch (IOException | SecurityException e) {
+            if (!f.delete()) f.deleteOnExit();
+            return null;
+        }
+        return SharedFileProvider.uriFor(f.getName());
     }
 
     // ---------- jembatan JavaScript -> Android ----------
