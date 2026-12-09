@@ -286,7 +286,7 @@ public class MainActivity extends Activity {
         if (!dir.exists() && !dir.mkdirs()) return null;
         File[] old = dir.listFiles((d, n) -> n.startsWith("pilih_"));
         if (old != null) for (File o : old) if (!o.delete()) o.deleteOnExit();
-        File f = new File(dir, "pilih_" + System.currentTimeMillis() + ".jpg");
+        File f = new File(dir, "pilih_" + System.currentTimeMillis() + SharedFileProvider.extFor(getContentResolver().getType(src)));
         long total = 0;
         try (InputStream in = getContentResolver().openInputStream(src);
              OutputStream out = new FileOutputStream(f)) {
