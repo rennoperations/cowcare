@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> pendingChooser;
     private Uri pendingCameraUri;
+    private boolean pendingImage;
 
     private static final Map<String, String> MIME = new HashMap<>();
     static {
@@ -184,6 +185,7 @@ public class MainActivity extends Activity {
 
             boolean image = true;
             for (String t : params.getAcceptTypes()) if (t != null && (t.contains("json") || t.equals(".json"))) image = false;
+            pendingImage = image;
 
             Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
             pick.addCategory(Intent.CATEGORY_OPENABLE);
@@ -264,7 +266,8 @@ public class MainActivity extends Activity {
         }
         pendingChooser = null;
         pendingCameraUri = null;
-        if (picked == null || SharedFileProvider.AUTHORITY.equals(picked.getAuthority())) {
+        // hanya foto yang disalin; berkas cadangan JSON tetap dibaca langsung agar tidak tertinggal di disk
+        if (picked == null || !pendingImage || SharedFileProvider.AUTHORITY.equals(picked.getAuthority())) {
             cb.onReceiveValue(picked == null ? null : new Uri[]{picked});
             return;
         }
