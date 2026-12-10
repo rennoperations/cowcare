@@ -753,7 +753,6 @@
     if (r.peringatanGejala) h += '<div class="notice err">' + ic("alert") + '<span><b>Perhatian:</b> walau jarak jauh, gejala terlihat pada sapi. Hubungi dokter hewan untuk memastikan.</span></div>';
     else if (r.status === "hijau" && r.lepuhDerajat >= 1) h += '<div class="notice warn">' + ic("alert") + '<span><b>Ada lepuh.</b> PMK wajib dilaporkan; minta petugas kesehatan hewan memeriksa sapi ini.</span></div>';
     if (belumTerverifikasi(ctx)) h += '<div class="notice warn">' + ic("alert") + '<span><b>Foto belum terverifikasi AI.</b> AI tidak yakin atau menolak foto, jadi skor ini hanya dari isian Anda. Pastikan foto benar-benar mulut/kuku sapi, dan minta dokter hewan memeriksa sapi secara langsung.</span></div>';
-    h += '<div class="kpis" style="grid-template-columns:1fr"><div class="kpi st-' + r.status + '"><div class="kl">' + ic("chart") + 'Skor suspek (S)</div><b style="color:var(--cd)"><span data-count="' + r.S + '">0</span>%</b><div class="ks">Merah ≥ 60% · Kuning ≥ 30%</div></div></div>';
     if (r.rujuk) h += contactBlock();
     h += '<div class="card st-' + r.status + '"><h3>' + ic("list") + 'Saran tindakan</h3><ol class="saran">' + SARAN[r.status].map(function (s) { return "<li><span>" + s + "</span></li>"; }).join("") + '</ol></div>';
     var k = r.kontribusi;
