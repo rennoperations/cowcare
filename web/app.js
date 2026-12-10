@@ -5,7 +5,7 @@
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   var view = $("#view");
   var Android = window.CowCareAndroid || null; // jembatan native bila berjalan di APK
-  var APP_VERSION = "1.3.2";
+  var APP_VERSION = "1.3.3";
 
   // ---------- penyimpanan lokal (hanya di HP) ----------
   var store = {
@@ -432,7 +432,8 @@
     return '<div class="item st-' + e.status + '" data-i="' + e.t + '" role="button" tabindex="0">' +
       (e.foto ? '<img class="th" src="' + e.foto + '" alt="">' : '<span class="th">' + ic("cow") + '</span>') +
       '<div class="grow"><b>' + esc(e.sapi || "Sapi tanpa nama") + '</b><div class="meta">' + fmtDate(e.t) + '</div>' +
-      '<span class="pill st-' + e.status + '" style="margin-top:4px">' + STATUS[e.status].label + '</span></div>' +
+      '<span class="pill st-' + e.status + '" style="margin-top:4px">' + STATUS[e.status].label + '</span>' +
+      (belumTerverifikasi(e) ? '<span class="pill unv" style="margin-top:4px">Foto belum terverifikasi</span>' : "") + '</div>' +
       '<div class="score"><b>' + num(e.S) + '%</b><span class="xs">skor S</span></div><span class="chev">' + ic("chevR") + '</span></div>';
   }
   function bindItems() {
@@ -720,6 +721,10 @@
     return (a.band === "gagal" ? "foto ditolak (" + a.issues.join(", ") + ")" :
       (a.sakit ? "tanda luka" : "tidak tampak luka") + " " + pct(a.conf) + (a.band === "ragu" ? " (ragu)" : a.band === "rendah" ? " (tidak yakin)" : ""));
   }
+  // AI tidak yakin, menolak foto, atau gagal: skor hanya dari isian pengguna
+  function belumTerverifikasi(c) {
+    return [c.aiMulut, c.aiKuku].some(function (s) { return /tidak yakin|foto ditolak|^tidak ada$/.test(s || ""); });
+  }
   function dikoreksi() {
     var c = false;
     if (S.mulut && S.mulut.ai && S.mulut.ai.band !== "gagal") c = c || (S.mulut.ai.sakit !== ((S.lepuhMulut || 0) > 0 || (S.liur || 0) >= 2));
@@ -747,6 +752,7 @@
     if (r.jarakJauh) h += '<div class="notice info small">' + ic("pin") + '<span><b>Jarak jauh:</b> kandang lebih dari 10 km dari kasus aktif, sehingga faktor jarak bernilai 0%. Gejala tetap dihitung.</span></div>';
     if (r.peringatanGejala) h += '<div class="notice err">' + ic("alert") + '<span><b>Perhatian:</b> walau jarak jauh, gejala terlihat pada sapi. Hubungi dokter hewan untuk memastikan.</span></div>';
     else if (r.status === "hijau" && r.lepuhDerajat >= 1) h += '<div class="notice warn">' + ic("alert") + '<span><b>Ada lepuh.</b> PMK wajib dilaporkan; minta petugas kesehatan hewan memeriksa sapi ini.</span></div>';
+    if (belumTerverifikasi(ctx)) h += '<div class="notice warn">' + ic("alert") + '<span><b>Foto belum terverifikasi AI.</b> AI tidak yakin atau menolak foto, jadi skor ini hanya dari isian Anda. Pastikan foto benar-benar mulut/kuku sapi, dan minta dokter hewan memeriksa sapi secara langsung.</span></div>';
     h += '<div class="kpis"><div class="kpi st-' + r.status + '"><div class="kl">' + ic("chart") + 'Skor suspek (S)</div><b style="color:var(--cd)"><span data-count="' + r.S + '">0</span>%</b><div class="ks">Merah ≥ 60% · Kuning ≥ 30%</div></div>' +
       '<div class="kpi"><div class="kl">' + ic("trend") + 'Estimasi H</div><b><span data-count="' + r.H + '">0</span>%</b><div class="ks">harapan hidup, rentang 50–95%</div></div></div>';
     if (r.rujuk) h += contactBlock();
@@ -762,6 +768,7 @@
       '<p class="xs" style="margin:0">Angka = sumbangan ke skor S. Batas Kuning masih sementara, menunggu validasi dokter hewan.</p></div>';
     h += '<div class="card"><h3>' + ic("spark") + 'Ringkasan AI dan isian</h3><table class="t">' +
       '<tr><td>AI foto mulut</td><td>' + esc(ctx.aiMulut) + '</td></tr><tr><td>AI foto kuku</td><td>' + esc(ctx.aiKuku) + '</td></tr>' +
+      '<tr><td>Foto terverifikasi AI</td><td>' + (belumTerverifikasi(ctx) ? "Belum (AI tidak yakin/menolak foto)" : "Ya") + '</td></tr>' +
       '<tr><td>Jarak kasus</td><td>' + jarakTxt(ctx.jarak) + '</td></tr>' +
       '<tr><td>Derajat dikoreksi peternak</td><td>' + (ctx.dikoreksi ? "Ya, berbeda dari tebakan AI" : "Tidak") + '</td></tr>' +
       (entry && entry.model ? '<tr><td>Model</td><td>' + esc(entry.model) + '</td></tr>' : "") + '</table>' +
@@ -963,9 +970,9 @@
     fr.readAsText(f);
   }
   function exportCsv() {
-    var rows = [["tanggal", "sapi", "S_persen", "H_persen", "status", "kategori_jarak", "derajat_liur", "lepuh_mulut", "lepuh_kuku", "ai_mulut", "ai_kuku", "dikoreksi_pengguna"]];
+    var rows = [["tanggal", "sapi", "S_persen", "H_persen", "status", "kategori_jarak", "derajat_liur", "lepuh_mulut", "lepuh_kuku", "ai_mulut", "ai_kuku", "dikoreksi_pengguna", "foto_terverifikasi_ai"]];
     history().forEach(function (e) {
-      rows.push([new Date(e.t).toISOString(), e.sapi || "", e.S, e.H, e.status, e.jarak, e.liur, e.lepuhMulut, e.lepuhKuku == null ? "" : e.lepuhKuku, e.aiMulut, e.aiKuku, e.dikoreksi ? "ya" : "tidak"]);
+      rows.push([new Date(e.t).toISOString(), e.sapi || "", e.S, e.H, e.status, e.jarak, e.liur, e.lepuhMulut, e.lepuhKuku == null ? "" : e.lepuhKuku, e.aiMulut, e.aiKuku, e.dikoreksi ? "ya" : "tidak", belumTerverifikasi(e) ? "tidak" : "ya"]);
     });
     var csv = rows.map(function (r) { return r.map(csvCell).join(","); }).join("\n");
     saveFile("cowcare_riwayat_" + new Date().toISOString().slice(0, 10) + ".csv", csv, "text/csv");
