@@ -1,14 +1,25 @@
 # CowCare - Aplikasi PMK Monitor
 
-Proyek PPKBP Kelompok 13: aplikasi web mobile offline-first untuk triase dini penyakit mulut dan kuku (PMK) pada sapi. Peternak memotret gejala, model MobileNetV2 mengklasifikasikan gejala langsung di HP, lalu skor AHP menghasilkan status Hijau/Kuning/Merah sebagai bantuan keputusan rujukan ke dokter hewan.
+Proyek PPKBP Kelompok 13: aplikasi Android dan web (PWA) offline-first untuk **triase dini penyakit mulut dan kuku (PMK) pada sapi**. Peternak memotret mulut/kuku sapi, model MobileNetV2 membaca foto langsung di HP, peternak memastikan derajat gejala, lalu skor AHP menghasilkan status Hijau/Kuning/Merah dan saran rujukan ke dokter hewan.
+
+> CowCare adalah **alat bantu triase, bukan alat diagnosis**. Konfirmasi PMK tetap oleh dokter hewan dan/atau laboratorium. Aplikasi belum divalidasi dokter hewan dan belum diuji ke peternak sungguhan.
+
+- **Unduh APK Android:** [CowCare.apk (rilis terbaru)](https://github.com/rennoperations/cowcare/releases/latest/download/CowCare.apk), daftar versi di [Releases](https://github.com/rennoperations/cowcare/releases)
+- **Versi web:** [rennoperations.github.io/cowcare](https://rennoperations.github.io/cowcare/)
 
 ## Aplikasi
 
-CowCare kini berupa **aplikasi Android** (folder `android/`) dan **versi web/PWA** (folder `web/`) yang memakai antarmuka dan model AI yang sama. Semua proses berjalan di HP: foto tidak dikirim ke server, dan APK tidak meminta izin internet.
+APK (folder `android/`) dan versi web (folder `web/`) memakai antarmuka dan model AI yang sama. Semua proses berjalan di HP: foto tidak dikirim ke server, APK tidak meminta izin internet, tidak ada login, dan riwayat disimpan di penyimpanan lokal HP (localStorage), bukan database server.
 
-Alur (desain revisi 3 faktor): foto mulut (wajib) → badge AI + keyakinan → peternak memastikan derajat air liur (0–4) dan lepuh (0–3) → foto kuku bila pincang → 1 pertanyaan jarak ke kasus aktif → hasil Hijau/Kuning/Merah, skor S, H, saran, dan tombol hubungi dokter hewan. Riwayat, tren, ekspor CSV, dan kelompok risiko kandang (K-means) tersimpan di HP.
+**Alur:** foto mulut (wajib) → cek kualitas foto → AI menampilkan hasil + keyakinan (yakin ≥ 80%, ragu 60–79%, rendah < 60%, atau foto ditolak bila bukan mulut/kuku sapi) → peternak memastikan derajat air liur (0–4) dan lepuh (0–3) → foto kuku bila pincang → 1 pertanyaan jarak ke kasus aktif (≤ 10 km) → hasil.
 
-**Mendapatkan APK:** push ke `main` menjalankan workflow *Build APK Android*; unduh artifact `CowCare-apk` dari tab Actions, atau buat tag `v1.0.0` agar APK muncul di Releases. Detail di `android/README.md`.
+**Skor triase** (`web/scoring.js`): S = 57,1% × lepuh terparah + 28,6% × air liur + 14,3% × jarak dekat (bobot AHP berbasis literatur, CR = 0, lihat `docs/AHP_Bobot_Faktor_PMK_CowCare.docx`). Status Merah bila S ≥ 60, Kuning bila S ≥ 30, selain itu Hijau. Jarak jauh hanya menghapus komponen jarak; lepuh apa pun tetap disarankan rujuk. Estimasi H = 95 − 0,45 × S (50–95%).
+
+**Riwayat:** tren skor, ekspor/cadangan CSV, dan kelompok risiko kandang dengan K-means (K = 3, titik `[S/100, jarak dekat 0/1]`, mulai dari 5 pemeriksaan). K-means hanya ringkasan kandang; status per sapi tetap dari skor S.
+
+**Model di aplikasi:** `web/model/` berisi MobileNetV2 v5a (transfer learning dari ImageNet) dengan 5 kelas: `kuku_sakit`, `kuku_sehat`, `mulut_sakit`, `mulut_sehat`, `bukan_target`. Dilatih pada dataset v2 (`dataset_kurasi/v2/`, split per kelompok tanpa kebocoran). BatchNorm dilipat, bobot float16 (4,4 MB), dijalankan oleh `web/engine.js` di Web Worker tanpa library, dengan temperature scaling 0,936. Uji: akurasi 89,5% (train 99,3%), macro-F1 0,886, recall lesi 87,5%, precision lesi 91,9%, recall bukan target 95%. Keterbatasan: foto mulut sehat kurang beragam dan kuku sehat dari satu kandang, jadi derajat selalu dipastikan peternak. Konversi ulang: `tools/export_model/`.
+
+**Build APK:** push ke `main` menjalankan workflow *Build APK Android* (artifact `CowCare-apk` di tab Actions). APK untuk dibagikan dilampirkan di Releases. Detail di `android/README.md`.
 
 **Menjalankan versi web secara lokal:**
 
@@ -18,9 +29,7 @@ python -m http.server 8000
 # buka http://localhost:8000 (kamera/galeri, atau "Coba dengan foto contoh")
 ```
 
-Versi web juga bisa dipublikasikan ke GitHub Pages lewat workflow `pages.yml` (aktifkan Settings → Pages → Source: GitHub Actions).
-
-**Model di aplikasi:** `web/model/` berisi MobileNetV2 v5a 5 kelas (`kuku_sakit`, `kuku_sehat`, `mulut_sakit`, `mulut_sehat`, `bukan_target`) dari dataset v2 (`dataset_kurasi/v2/`, split per kelompok tanpa kebocoran). BatchNorm dilipat, bobot float16 (4,4 MB), dijalankan oleh `web/engine.js` tanpa library, dengan temperature scaling 0,936. Uji: akurasi 89,5% (train 99,3%), recall lesi 87,5%, bukan target 95%. Konversi ulang: `tools/export_model/`. Keterbatasan: kuku sehat masih dari satu kandang, jadi derajat selalu dipastikan peternak.
+Versi web dipublikasikan otomatis ke GitHub Pages oleh workflow `pages.yml`.
 
 ## Isi repo
 
@@ -31,19 +40,19 @@ Versi web juga bisa dipublikasikan ke GitHub Pages lewat workflow `pages.yml` (a
 | `tools/export_model/` | Konversi checkpoint PyTorch ke bobot aplikasi (tanpa PyTorch) |
 | `tools/kmeans/` | `kmeans_cowcare.py`: peragaan K-means kelompok risiko kandang (sama dengan `kmeans()` di `web/scoring.js`), jalankan `python tools/kmeans/kmeans_cowcare.py` |
 | `.github/workflows/` | Build APK otomatis dan deploy GitHub Pages |
-| `REVISI_DESAIN_3_Faktor_Terbesar_COWCARE.docx` | Desain terbaru hasil revisi dosen: 3 faktor terbesar |
-| `docs/` | LKP 3, LKP P4, LKP 5, LKP P6, PMK 3 Bab V, dan PPT (versi sebelum revisi) |
+| `REVISI_DESAIN_3_Faktor_Terbesar_COWCARE.docx` | Dokumen revisi desain dari dosen: 3 faktor terbesar |
+| `docs/` | LKP 3, LKP P4, LKP 5, LKP P6, PMK 3 Bab V, dokumen AHP, dan PPT lama (desain sebelum revisi) |
 | `docs/laporan_akhir/` | Laporan akhir dan PPTX Demo Day (sesuai model v5a), skrip presentasi 3 pembicara, penjelasan alur/model/kelas/K-means |
 | `wireframe/` | 3 wireframe Figma: Beranda, Periksa Sapi, Hasil |
 | `dataset_kurasi/` | Manifest, laporan audit standar WOAH/FAO-EuFMD, template pelabelan, contact sheet, dan PoC |
 
-## Status desain (penting)
+## Status desain
 
-Dosen meminta desain dipangkas menjadi **3 faktor terbesar** agar seimbang antara kecerdasan AI dan kemudahan peternak. Desain baru (3 faktor; bobot kini dari AHP berbasis literatur: lepuh terparah 57,1%, air liur 28,6%, jarak ≤ 10 km 14,3%, CR = 0, lihat `docs/AHP_Bobot_Faktor_PMK_CowCare.docx`; kuesioner 1 pertanyaan; maksimal 2 foto; model 8 kelas) dicatat di `REVISI_DESAIN_3_Faktor_Terbesar_COWCARE.docx` dan baru diterapkan pada LKP berikutnya. Dokumen di `docs/` masih desain lama (7 faktor, 13 kelas, kuesioner 5 langkah).
+Desain **3 faktor terbesar** (lepuh, air liur, jarak) dari revisi dosen sudah diterapkan di aplikasi. Bedanya dengan dokumen revisi: model akhirnya 5 kelas (bukan 8 kelas) dan bobot memakai AHP berbasis literatur. Dokumen LKP di `docs/` masih mencatat desain lama (7 faktor, 13 kelas, kuesioner 5 langkah); yang sesuai aplikasi sekarang ada di `docs/laporan_akhir/`.
 
-## Ringkasan PoC
+## Ringkasan PoC (riwayat, bukan model aplikasi)
 
-MobileNetV2 4 kelas proxy (mulut sakit/sehat, kuku sakit/sehat) pada 1138 gambar bersih (27 duplikat lintas split dibuang dari 1165 gambar berlabel):
+Angka di bawah dari PoC awal, sebelum dataset v2 dan sebelum kebocoran data antar-split diperbaiki; jangan dipakai sebagai metrik aplikasi. MobileNetV2 4 kelas proxy (mulut sakit/sehat, kuku sakit/sehat) pada 1138 gambar bersih (27 duplikat lintas split dibuang dari 1165 gambar berlabel):
 
 | Split | Akurasi | Macro-F1 | Recall kelas sakit | FN |
 |---|---|---|---|---|
