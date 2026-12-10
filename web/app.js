@@ -569,7 +569,7 @@
         '<p class="xs">Geser kotak sampai ' + nama + ' sapi memenuhi kotak, lalu atur ukurannya.</p>' +
         '<div class="crop-stage"><img src="' + src + '" alt="" draggable="false"><div class="crop-box"></div></div>' +
         '<label class="xs" for="cropSize">Ukuran kotak</label>' +
-        '<input type="range" id="cropSize" min="' + Math.round(minF * 100) + '" max="100" value="' + Math.round(Math.max(minF, 0.6) * 100) + '">' +
+        '<input type="range" id="cropSize" min="' + Math.ceil(minF * 100) + '" max="100" value="' + Math.round(Math.max(minF, 0.6) * 100) + '">' +
         '<div class="row"><button class="btn" id="cropNo">Batal</button><button class="btn primary" id="cropOk">' + ic("check") + 'Pakai potongan</button></div></div>';
       document.body.appendChild(ov);
       var img = $("img", ov), box = $(".crop-box", ov), rng = $("#cropSize", ov);
@@ -595,7 +595,7 @@
       function tutup() { window.removeEventListener("resize", draw); ov.remove(); }
       $("#cropNo", ov).onclick = tutup;
       $("#cropOk", ov).onclick = function () {
-        var side = f * pendek, out = Math.round(Math.min(side, 1024));
+        var side = f * pendek, out = Math.max(Math.min(MIN_SISI, pendek), Math.round(Math.min(side, 1024)));
         var c = document.createElement("canvas"); c.width = c.height = out;
         var g = c.getContext("2d"); g.imageSmoothingQuality = "high";
         g.drawImage(im, cx * w - side / 2, cy * h - side / 2, side, side, 0, 0, out, out);
