@@ -108,9 +108,9 @@
     });
   }
   // Sama dengan Resize(256) + CenterCrop(224) saat pelatihan
-  function toTensorRGBA(im) {
+  function toTensorRGBA(im, penuh) {
     var cv = document.getElementById("cv"), ctx = cv.getContext("2d", { willReadFrequently: true });
-    var w = im.naturalWidth, h = im.naturalHeight, side = Math.min(w, h) * 224 / 256;
+    var w = im.naturalWidth, h = im.naturalHeight, side = Math.min(w, h) * (penuh ? 1 : 224 / 256);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 224, 224);
     ctx.drawImage(im, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 224, 224);
@@ -219,6 +219,7 @@
     chevR: '<path d="M9 18l6-6-6-6"/>',
     chevD: '<path d="M6 9l6 6 6-6"/>',
     image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+    crop: '<path d="M7 3v14h14"/><path d="M3 7h14v14"/>',
     phone: '<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
     share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
     download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
@@ -480,7 +481,7 @@
     } else if (o.band === "rendah") {
       icon = "help"; t = "AI tidak yakin";
       msg = "Foto mungkin terlalu jauh atau terhalang.";
-      act = "Foto ulang lebih dekat, atau isi derajat di bawah sendiri.";
+      act = "Foto ulang lebih dekat, potong foto ke area " + nama + ", atau isi derajat di bawah sendiri.";
     } else {
       icon = o.sakit ? "alert" : "check";
       t = o.sakit ? "Tampak tanda luka/lepuh di " + nama : "Tidak tampak luka di " + nama;
@@ -534,6 +535,7 @@
     h += '<span class="frame"></span></div>';
     h += '<div class="row photo-actions"><button class="btn ' + (data ? "" : "primary") + '" id="bCam"' + (S.busy ? " disabled" : "") + '>' + ic("scan") + (data ? "Foto ulang" : "Ambil foto") + '</button>' +
       '<button class="btn" id="bGal"' + (S.busy ? " disabled" : "") + '>' + ic("image") + 'Galeri</button></div>';
+    if (data && data.src) h += '<button class="btn" id="bCrop" style="margin-top:8px;min-height:48px"' + (S.busy ? " disabled" : "") + '>' + ic("crop") + 'Potong foto ke area ' + label + '</button>';
     if (!ai.ready && !ai.error) h += '<div class="model-load" id="modelLoad"><span class="spinner dark"></span><span>Menyiapkan model AI (sekali saja)</span><span class="track"><i></i></span></div>';
     if (ai.error) h += '<div class="notice err">' + ic("alert") + '<span>Model AI gagal dimuat. Anda tetap bisa mengisi derajat sendiri.</span></div>';
     if (S.aiErr) h += '<div class="notice err">' + ic("alert") + '<span>' + esc(S.aiErr) + '</span></div>';
@@ -553,6 +555,55 @@
     $("#bCam").onclick = function () { $("#fileCam").value = ""; $("#fileCam").click(); };
     $("#bGal").onclick = function () { $("#fileGal").value = ""; $("#fileGal").click(); };
     $$("[data-sample]").forEach(function (b) { b.onclick = function () { analyze(area, b.dataset.sample); }; });
+    if ($("#bCrop")) $("#bCrop").onclick = function () { openCrop(area, S[area].src); };
+  }
+  // Potong foto: pengguna menggeser kotak ke mulut/kuku, lalu potongan itu yang dianalisis AI.
+  function openCrop(area, src) {
+    var nama = area === "mulut" ? "mulut" : "kuku", sess = S;
+    loadImage(src).then(function (im) {
+      var w = im.naturalWidth, h = im.naturalHeight, pendek = Math.min(w, h);
+      var minF = Math.min(1, Math.max(0.3, MIN_SISI / pendek));
+      var ov = document.createElement("div");
+      ov.className = "crop-ov";
+      ov.innerHTML = '<div class="crop-card" role="dialog" aria-label="Potong foto"><h3>Potong foto</h3>' +
+        '<p class="xs">Geser kotak sampai ' + nama + ' sapi memenuhi kotak, lalu atur ukurannya.</p>' +
+        '<div class="crop-stage"><img src="' + src + '" alt="" draggable="false"><div class="crop-box"></div></div>' +
+        '<label class="xs" for="cropSize">Ukuran kotak</label>' +
+        '<input type="range" id="cropSize" min="' + Math.ceil(minF * 100) + '" max="100" value="' + Math.round(Math.max(minF, 0.6) * 100) + '">' +
+        '<div class="row"><button class="btn" id="cropNo">Batal</button><button class="btn primary" id="cropOk">' + ic("check") + 'Pakai potongan</button></div></div>';
+      document.body.appendChild(ov);
+      var img = $("img", ov), box = $(".crop-box", ov), rng = $("#cropSize", ov);
+      var f = rng.value / 100, cx = 0.5, cy = 0.5;
+      function draw() {
+        var dw = img.clientWidth, dh = img.clientHeight, side = f * Math.min(dw, dh);
+        cx = Math.max(side / 2 / dw, Math.min(1 - side / 2 / dw, cx));
+        cy = Math.max(side / 2 / dh, Math.min(1 - side / 2 / dh, cy));
+        box.style.width = box.style.height = side + "px";
+        box.style.left = (cx * dw - side / 2) + "px"; box.style.top = (cy * dh - side / 2) + "px";
+      }
+      function geser(ev) {
+        var r = img.getBoundingClientRect();
+        cx = (ev.clientX - r.left) / r.width; cy = (ev.clientY - r.top) / r.height; draw();
+      }
+      var stage = $(".crop-stage", ov), tekan = false;
+      stage.addEventListener("pointerdown", function (ev) { tekan = true; stage.setPointerCapture(ev.pointerId); geser(ev); });
+      stage.addEventListener("pointermove", function (ev) { if (tekan) geser(ev); });
+      stage.addEventListener("pointerup", function () { tekan = false; });
+      stage.addEventListener("pointercancel", function () { tekan = false; });
+      rng.oninput = function () { f = rng.value / 100; draw(); };
+      window.addEventListener("resize", draw);
+      function tutup() { window.removeEventListener("resize", draw); ov.remove(); }
+      $("#cropNo", ov).onclick = tutup;
+      $("#cropOk", ov).onclick = function () {
+        var side = f * pendek, out = Math.max(Math.min(MIN_SISI, pendek), Math.round(Math.min(side, 1024)));
+        var c = document.createElement("canvas"); c.width = c.height = out;
+        var g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+        g.drawImage(im, cx * w - side / 2, cy * h - side / 2, side, side, 0, 0, out, out);
+        tutup();
+        if (S === sess && location.hash === "#periksa") analyze(area, c.toDataURL("image/jpeg", 0.92), src);
+      };
+      draw();
+    }).catch(function (e) { toast("Foto tidak dapat dibuka: " + e.message, "err"); });
   }
   function onFile(ev) {
     var f = ev.target.files && ev.target.files[0];
@@ -565,13 +616,13 @@
   $("#fileGal").addEventListener("change", onFile);
   $("#fileJson").addEventListener("change", function (ev) { var f = ev.target.files && ev.target.files[0]; if (f) importBackup(f); });
 
-  function analyze(area, src) {
+  function analyze(area, src, asli) {
     S.busy = true; S.aiErr = null;
     var sess = S;
     loadImage(src).then(function (im) {
       if (im.naturalWidth * im.naturalHeight > MAX_PIKSEL) throw new Error("ukuran foto terlalu besar");
-      var rgba = toTensorRGBA(im);
-      var data = { preview: thumb(im, 480, 0.8), foto: thumb(im, 96, 0.6), ok: false };
+      var rgba = toTensorRGBA(im, !!asli);
+      var data = { preview: thumb(im, 480, 0.8), foto: thumb(im, 96, 0.6), ok: false, src: asli || src };
       // foto baru: derajat lama untuk area ini dikosongkan agar dipilih ulang
       if (area === "mulut") { sess.liur = null; sess.lepuhMulut = null; } else sess.lepuhKuku = null;
       sess[area] = data; if (S === sess) renderPeriksa();
