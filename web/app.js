@@ -5,7 +5,7 @@
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   var view = $("#view");
   var Android = window.CowCareAndroid || null; // jembatan native bila berjalan di APK
-  var APP_VERSION = "1.3.3";
+  var APP_VERSION = "1.3.4";
 
   // ---------- penyimpanan lokal (hanya di HP) ----------
   var store = {
