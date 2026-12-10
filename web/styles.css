@@ -105,7 +105,7 @@ p { margin: 0 0 10px; }
 .btn.done { background: var(--g100); border-color: var(--g100); color: var(--g800); box-shadow: none; }
 .btn:disabled { opacity: .42; cursor: not-allowed; box-shadow: none; }
 .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--g700); }
-.btn .ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: .18; transform: scale(0); animation: ripple .55s ease-out forwards; pointer-events: none; }
+.btn .ripple, .cta .ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: .18; transform: scale(0); animation: ripple .55s ease-out forwards; pointer-events: none; }
 @keyframes ripple { to { transform: scale(2.6); opacity: 0; } }
 
 /* ---------- status colors ---------- */
