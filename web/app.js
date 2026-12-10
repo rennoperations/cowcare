@@ -5,7 +5,7 @@
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   var view = $("#view");
   var Android = window.CowCareAndroid || null; // jembatan native bila berjalan di APK
-  var APP_VERSION = "1.3.3";
+  var APP_VERSION = "1.3.4";
 
   // ---------- penyimpanan lokal (hanya di HP) ----------
   var store = {
@@ -26,12 +26,12 @@
     if (!isFinite(t) || !STATUS[e.status] || !r || typeof r !== "object" || !STATUS[r.status]) return null;
     var k = r.kontribusi && typeof r.kontribusi === "object" ? r.kontribusi : {};
     var hasil = Object.assign({}, r, {
-      status: r.status, S: lim(r.S, 0, 100, 0), H: lim(r.H, 0, 100, 0), lepuhDerajat: lim(r.lepuhDerajat, 0, 3, 0),
+      status: r.status, S: lim(r.S, 0, 100, 0), lepuhDerajat: lim(r.lepuhDerajat, 0, 3, 0),
       aturanMutlak: !!r.aturanMutlak, peringatanGejala: !!r.peringatanGejala, rujuk: !!r.rujuk,
       kontribusi: { liur: lim(k.liur, 0, 100, 0), lepuh: lim(k.lepuh, 0, 100, 0), jarak: lim(k.jarak, 0, 100, 0) }
     });
     return Object.assign({}, e, {
-      t: t, sapi: str(e.sapi, 30), S: hasil.S, H: hasil.H, status: e.status, jarak: JARAK_OK[e.jarak] ? e.jarak : "tidak_tahu",
+      t: t, sapi: str(e.sapi, 30), S: hasil.S, status: e.status, jarak: JARAK_OK[e.jarak] ? e.jarak : "tidak_tahu",
       liur: lim(e.liur, 0, 4, 0), lepuhMulut: lim(e.lepuhMulut, 0, 3, 0), lepuhKuku: e.lepuhKuku == null ? null : lim(e.lepuhKuku, 0, 3, null),
       aiMulut: str(e.aiMulut, 120), aiKuku: str(e.aiKuku, 120), aiKelasMulut: str(e.aiKelasMulut, 40),
       aiConfMulut: e.aiConfMulut == null ? null : lim(e.aiConfMulut, 0, 1, null), aiMs: e.aiMs == null ? null : lim(e.aiMs, 0, 1e6, null),
@@ -804,8 +804,6 @@
     if (r.peringatanGejala) h += '<div class="notice err">' + ic("alert") + '<span><b>Perhatian:</b> walau jarak jauh, gejala terlihat pada sapi. Hubungi dokter hewan untuk memastikan.</span></div>';
     else if (r.status === "hijau" && r.lepuhDerajat >= 1) h += '<div class="notice warn">' + ic("alert") + '<span><b>Ada lepuh.</b> PMK wajib dilaporkan; minta petugas kesehatan hewan memeriksa sapi ini.</span></div>';
     if (belumTerverifikasi(ctx)) h += '<div class="notice warn">' + ic("alert") + '<span><b>Foto belum terverifikasi AI.</b> AI tidak yakin atau menolak foto, jadi skor ini hanya dari isian Anda. Pastikan foto benar-benar mulut/kuku sapi, dan minta dokter hewan memeriksa sapi secara langsung.</span></div>';
-    h += '<div class="kpis"><div class="kpi st-' + r.status + '"><div class="kl">' + ic("chart") + 'Skor suspek (S)</div><b style="color:var(--cd)"><span data-count="' + r.S + '">0</span>%</b><div class="ks">Merah ≥ 60% · Kuning ≥ 30%</div></div>' +
-      '<div class="kpi"><div class="kl">' + ic("trend") + 'Estimasi H</div><b><span data-count="' + r.H + '">0</span>%</b><div class="ks">harapan hidup, rentang 50–95%</div></div></div>';
     if (r.rujuk) h += contactBlock();
     h += '<div class="card st-' + r.status + '"><h3>' + ic("list") + 'Saran tindakan</h3><ol class="saran">' + SARAN[r.status].map(function (s) { return "<li><span>" + s + "</span></li>"; }).join("") + '</ol></div>';
     var k = r.kontribusi;
@@ -836,7 +834,7 @@
       if (!entry) {
         $("#simpan").onclick = function () {
           if (S.saved) return;
-          var e = { t: Date.now(), sapi: S.sapi, S: r.S, H: r.H, status: r.status, jarak: S.jarak, liur: S.liur,
+          var e = { t: Date.now(), sapi: S.sapi, S: r.S, status: r.status, jarak: S.jarak, liur: S.liur,
             lepuhMulut: S.lepuhMulut, lepuhKuku: S.lepuhKuku, aiMulut: ctx.aiMulut, aiKuku: ctx.aiKuku,
             aiKelasMulut: S.mulut && S.mulut.ai ? S.mulut.ai.kelas : "", aiConfMulut: S.mulut && S.mulut.ai ? S.mulut.ai.conf : null,
             aiMs: S.mulut && S.mulut.ai ? S.mulut.ai.latency_ms : null, dikoreksi: dikoreksi(),
@@ -858,7 +856,7 @@
   }
   function summaryText(r, ctx) {
     return "CowCare – hasil triase PMK\nSapi: " + (ctx.sapi || "-") + "\nStatus: " + STATUS[r.status].label +
-      "\nSkor suspek S: " + num(r.S) + "% | H: " + num(r.H) + "%\nAir liur derajat " + ctx.liur + ", lepuh terparah derajat " + r.lepuhDerajat +
+      "\nSkor suspek S: " + num(r.S) + "%\nAir liur derajat " + ctx.liur + ", lepuh terparah derajat " + r.lepuhDerajat +
       ", jarak kasus: " + (ctx.jarak === "jauh" ? "> 10 km" : ctx.jarak === "dekat" ? "≤ 10 km" : "tidak tahu") +
       "\nAI foto mulut: " + ctx.aiMulut + "\n(Hasil triase, bukan diagnosis. Mohon pemeriksaan dokter hewan.)";
   }
@@ -1021,9 +1019,9 @@
     fr.readAsText(f);
   }
   function exportCsv() {
-    var rows = [["tanggal", "sapi", "S_persen", "H_persen", "status", "kategori_jarak", "derajat_liur", "lepuh_mulut", "lepuh_kuku", "ai_mulut", "ai_kuku", "dikoreksi_pengguna", "foto_terverifikasi_ai"]];
+    var rows = [["tanggal", "sapi", "S_persen", "status", "kategori_jarak", "derajat_liur", "lepuh_mulut", "lepuh_kuku", "ai_mulut", "ai_kuku", "dikoreksi_pengguna", "foto_terverifikasi_ai"]];
     history().forEach(function (e) {
-      rows.push([new Date(e.t).toISOString(), e.sapi || "", e.S, e.H, e.status, e.jarak, e.liur, e.lepuhMulut, e.lepuhKuku == null ? "" : e.lepuhKuku, e.aiMulut, e.aiKuku, e.dikoreksi ? "ya" : "tidak", belumTerverifikasi(e) ? "tidak" : "ya"]);
+      rows.push([new Date(e.t).toISOString(), e.sapi || "", e.S, e.status, e.jarak, e.liur, e.lepuhMulut, e.lepuhKuku == null ? "" : e.lepuhKuku, e.aiMulut, e.aiKuku, e.dikoreksi ? "ya" : "tidak", belumTerverifikasi(e) ? "tidak" : "ya"]);
     });
     var csv = rows.map(function (r) { return r.map(csvCell).join(","); }).join("\n");
     saveFile("cowcare_riwayat_" + new Date().toISOString().slice(0, 10) + ".csv", csv, "text/csv");
@@ -1042,7 +1040,7 @@
       '<li>Untuk kuku: bersihkan lumpur, foto sela kuku dan pinggiran atas kuku.</li><li>Tahan HP agar tidak goyang. Satu sapi per foto.</li></ol>');
     h += acc("skor", "chart", "Cara skor dihitung", '<p>CowCare memakai 3 faktor PMK. Bobotnya dihitung dengan AHP dari literatur (WOAH, KIAT VETINDO PMK 2022, studi wabah Indonesia 2022), consistency ratio 0. Lepuh paling berat karena menjadi tanda khas PMK.</p>' +
       '<table class="t"><tr><td>Lepuh terparah, mulut atau kuku (0–3)</td><td><b>57,1%</b></td></tr><tr><td>Air liur (derajat 0–4)</td><td><b>28,6%</b></td></tr><tr><td>Jarak ke kasus aktif (≤ 10 km)</td><td><b>14,3%</b></td></tr></table>' +
-      '<div class="formula">S = 0,571·lepuh + 0,286·liur + 0,143·jarak<br>H = 95 − 0,45·S (50–95%)</div>' +
+      '<div class="formula">S = 0,571·lepuh + 0,286·liur + 0,143·jarak</div>' +
       '<p>Merah bila S ≥ 60%, Kuning bila S ≥ 30% (batas sementara, menunggu validasi dokter hewan). Radius 10 km mengikuti batas populasi terancam KIAT VETINDO PMK 2022. Bila kandang lebih jauh, faktor jarak bernilai 0%, tetapi lepuh dan air liur tetap dihitung.</p>');
     h += acc("ai", "spark", "Peran AI dan batasnya", '<p>AI (MobileNetV2, 5 kelas: mulut/kuku sakit atau sehat, dan bukan target) membaca foto langsung di HP, tanpa internet. Keyakinan ≥ 80% disebut yakin, 60–80% ragu, di bawahnya tidak yakin. Foto ditolak bila terlalu gelap, terlalu terang, buram, salah area, atau bukan mulut/kuku sapi.</p>' +
       '<p><b>Kinerja:</b> dilatih dari 4 sumber dataset dengan split train/validasi/uji per kelompok sapi tanpa kebocoran. Akurasi uji 89,5% (train 99,3%), recall lesi 87,5%, foto bukan target dikenali 95%.</p>' +

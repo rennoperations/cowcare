@@ -3,7 +3,6 @@
  * S_lepuh = MAX(lepuh mulut, lepuh kuku)
  * Jarak Dekat = <= 10 km dari kasus aktif (radius populasi terancam, KIAT VETINDO PMK 2022).
  * Jarak Jauh hanya membuat S_jarak = 0; lepuh dan air liur tetap dihitung.
- * H = 95 - 0,45 x S, rentang 50-95 %
  * Status: Merah bila S >= 60 %. Batas Kuning (S >= 30 %) bersifat sementara,
  * menunggu validasi bersama dokter hewan.
  */
@@ -30,9 +29,7 @@
       jarak: 100 * W.jarak * r.intensitas.jarak
     };
     r.S = r.kontribusi.liur + r.kontribusi.lepuh + r.kontribusi.jarak;
-    r.H = Math.max(50, Math.min(95, 95 - 0.45 * r.S));
     r.S = Math.round(r.S * 10) / 10;
-    r.H = Math.round(r.H * 10) / 10;
     r.status = r.S >= MERAH ? "merah" : (r.S >= KUNING ? "kuning" : "hijau");
     r.peringatanGejala = r.jarakJauh && gejalaTerlihat && r.status === "hijau";
     r.rujuk = r.status !== "hijau" || r.peringatanGejala || lepuh >= 1;

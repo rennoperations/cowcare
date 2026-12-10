@@ -13,7 +13,7 @@ APK (folder `android/`) dan versi web (folder `web/`) memakai antarmuka dan mode
 
 **Alur:** foto mulut (wajib) → cek kualitas foto → AI menampilkan hasil + keyakinan (yakin ≥ 80%, ragu 60–79%, rendah < 60%, atau foto ditolak bila bukan mulut/kuku sapi) → peternak memastikan derajat air liur (0–4) dan lepuh (0–3) → foto kuku bila pincang → 1 pertanyaan jarak ke kasus aktif (≤ 10 km) → hasil.
 
-**Skor triase** (`web/scoring.js`): S = 57,1% × lepuh terparah + 28,6% × air liur + 14,3% × jarak dekat (bobot AHP berbasis literatur, CR = 0, lihat `docs/AHP_Bobot_Faktor_PMK_CowCare.docx`). Status Merah bila S ≥ 60, Kuning bila S ≥ 30, selain itu Hijau. Jarak jauh hanya menghapus komponen jarak; lepuh apa pun tetap disarankan rujuk. Estimasi H = 95 − 0,45 × S (50–95%).
+**Skor triase** (`web/scoring.js`): S = 57,1% × lepuh terparah + 28,6% × air liur + 14,3% × jarak dekat (bobot AHP berbasis literatur, CR = 0, lihat `docs/AHP_Bobot_Faktor_PMK_CowCare.docx`). Status Merah bila S ≥ 60, Kuning bila S ≥ 30, selain itu Hijau. Jarak jauh hanya menghapus komponen jarak; lepuh apa pun tetap disarankan rujuk.
 
 **Riwayat:** tren skor, ekspor/cadangan CSV, dan kelompok risiko kandang dengan K-means (K = 3, titik `[S/100, jarak dekat 0/1]`, mulai dari 5 pemeriksaan). K-means hanya ringkasan kandang; status per sapi tetap dari skor S.
 
