@@ -116,6 +116,7 @@ p { margin: 0 0 10px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 99px; font-weight: 700; font-size: 12.5px;
   background: var(--cl); color: var(--cd); white-space: nowrap; }
 .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.pill.unv { --c: var(--ink3); background: #eceeec; color: var(--ink2); margin-left: 4px; }
 
 /* ---------- consent ---------- */
 .consent-hero { text-align: center; padding: 28px 8px 8px; }
