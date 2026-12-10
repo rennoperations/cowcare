@@ -428,3 +428,13 @@ svg.trend circle { animation: pop .4s var(--ease) both; }
 .sapi-pick { margin-bottom: 14px; }
 .sapi-pick label.f { margin-top: 0; }
 .sapi-pick select { width: 100%; font: inherit; font-size: 15px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: var(--radius-s); background: var(--card); color: var(--ink); }
+
+/* potong foto */
+.crop-ov { position: fixed; inset: 0; z-index: 60; background: rgba(10,25,14,.72); display: grid; place-items: center; padding: 14px; }
+.crop-card { background: var(--card); border-radius: var(--radius); padding: 16px; width: 100%; max-width: 440px; max-height: 100%; overflow: auto; }
+.crop-card h3 { margin: 0 0 4px; }
+.crop-stage { position: relative; display: block; width: fit-content; max-width: 100%; margin: 10px auto; touch-action: none; user-select: none; -webkit-user-select: none; line-height: 0; }
+.crop-stage img { display: block; max-width: 100%; max-height: 52vh; border-radius: 10px; pointer-events: none; }
+.crop-box { position: absolute; border: 3px solid #fff; border-radius: 8px; box-shadow: 0 0 0 9999px rgba(0,0,0,.5); pointer-events: none; }
+.crop-stage { overflow: hidden; border-radius: 10px; }
+.crop-card input[type=range] { width: 100%; margin: 6px 0 14px; accent-color: var(--g700); }
