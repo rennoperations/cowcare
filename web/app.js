@@ -5,7 +5,7 @@
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   var view = $("#view");
   var Android = window.CowCareAndroid || null; // jembatan native bila berjalan di APK
-  var APP_VERSION = "1.3.3";
+  var APP_VERSION = "1.3.4";
 
   // ---------- penyimpanan lokal (hanya di HP) ----------
   var store = {
@@ -403,21 +403,21 @@
   function enterApp() { $("#topbar").hidden = false; go("#beranda"); }
 
   // ---------- layar: beranda ----------
-  function greet() { var h = new Date().getHours(); return h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 19 ? "Selamat sore" : "Selamat malam"; }
   function viewHome() {
     setTitle("CowCare", false, "Triase dini PMK", true); setTab("beranda");
     var h = history(), last = h[0];
-    var html = '<section class="home-hero"><div class="greet">' + greet() + ',</div><div class="big">Pantau kesehatan sapi Anda hari ini</div></section>';
+    var rujuk = h.filter(function (e) { return e.hasil.rujuk; }).length;
+    var html = last
+      ? '<section class="home-hero"><div class="big">' + h.length + ' pemeriksaan tersimpan</div><div class="hsub">' +
+        (rujuk ? rujuk + ' sapi perlu dirujuk ke dokter hewan' : 'Belum ada yang perlu dirujuk ke dokter hewan') + '</div></section>'
+      : '<section class="home-hero flat"><div class="big">Belum ada pemeriksaan</div><div class="hsub">Foto mulut sapi, jawab 1 pertanyaan, lalu lihat status triasenya.</div></section>';
     if (last) {
       html += '<div class="card last-card st-' + last.status + '" data-i="' + last.t + '" role="button" tabindex="0">' + ringHtml(last.S, last.status, "sm") +
         '<div class="grow"><div class="lbl">Pemeriksaan terakhir</div><div class="ttl">' + STATUS[last.status].label + '</div>' +
         '<div class="xs">' + esc(last.sapi || "Sapi tanpa nama") + ' · ' + relTime(last.t) + '</div></div><span class="chev">' + ic("chevR") + '</span></div>';
-    } else {
-      html += '<div class="card last-card empty-last" style="cursor:default"><div class="ei">' + ic("cow") + '</div><div><div class="lbl">Status pemeriksaan terakhir</div>' +
-        '<div class="small" style="margin-top:2px">Belum ada pemeriksaan. Mulai dengan menekan tombol di bawah.</div></div></div>';
     }
     html += '<button class="cta" id="goPeriksa"><span class="ci">' + ic("scan") + '</span><span><b>Periksa Sapi</b><span class="s">Foto mulut, kuku bila pincang, 1 pertanyaan</span></span><span class="arrow">' + ic("arrowR") + '</span></button>';
-    html += '<div class="chips"><span class="chip">' + ic("clock") + '± 1 menit</span><span class="chip">' + ic("offline") + 'Bisa offline</span><span class="chip">' + ic("lock") + 'Foto tetap di HP</span></div>';
+    html += '<p class="xs muted home-note">Sekitar 1 menit, bisa tanpa sinyal, foto tidak keluar dari HP.</p>';
     html += '<div class="section-h"><h2>Riwayat terbaru</h2>' + (h.length > 3 ? '<a class="link" href="#riwayat">Lihat semua</a>' : "") + '</div>';
     if (!h.length) html += '<div class="card center"><p class="muted small" style="margin:0">Riwayat akan muncul di sini setelah Anda menyimpan hasil pemeriksaan.</p></div>';
     else html += '<div class="list">' + h.slice(0, 3).map(itemHtml).join("") + '</div>';
