@@ -7,8 +7,10 @@ aplikasi **tidak meminta izin INTERNET**, sehingga foto dan riwayat tidak bisa t
 ## Cara mendapatkan APK
 
 **Otomatis (disarankan).** Setiap push ke `main` yang mengubah `web/` atau `android/` menjalankan
-GitHub Actions *Build APK Android*. Unduh `CowCare-apk` dari tab **Actions** → run terbaru → *Artifacts*.
+GitHub Actions *Build APK Android*. Unduh `CowCare-apk` dari tab **Actions** → run terbaru → *Artifacts*
+(berisi `CowCare.apk` dan `CowCare-debug.apk`).
 APK untuk dibagikan dilampirkan di halaman [Releases](https://github.com/rennoperations/cowcare/releases); link unduh tetap: `releases/latest/download/CowCare.apk`.
+Workflow melampirkan `CowCare.apk` saat sebuah Release diterbitkan di GitHub (mis. dengan tag `v1.3.2`); membuat tag saja tidak cukup.
 
 **Manual.** Buka folder `android/` di Android Studio (JDK 17), lalu *Build → Build APK(s)*. Atau:
 
@@ -16,6 +18,9 @@ APK untuk dibagikan dilampirkan di halaman [Releases](https://github.com/rennope
 cd android
 ./gradlew assembleDebug        # hasil: app/build/outputs/apk/debug/app-debug.apk
 ```
+
+Di Linux/macOS jalankan `chmod +x gradlew` lebih dulu (berkasnya belum bertanda executable di repo);
+di Windows pakai `gradlew.bat assembleDebug`.
 
 ## Memasang di HP
 
@@ -31,6 +36,6 @@ APK saat ini ditandatangani kunci debug. Sebelum unggah ke Play Store, buat keys
 
 - `app/src/main/java/.../MainActivity.java`: WebView yang melayani `assets/www` dari
   `https://appassets.androidplatform.net/`, kamera/galeri, dan jembatan `CowCareAndroid`
-  (bagikan hasil, telepon dokter hewan, simpan CSV).
-- `app/src/main/java/.../SharedFileProvider.java`: berbagi foto kamera dan CSV lewat izin URI sementara.
+  (bagikan hasil, telepon dokter hewan, simpan CSV dan cadangan riwayat JSON).
+- `app/src/main/java/.../SharedFileProvider.java`: menyajikan foto kamera, salinan foto galeri (di cache aplikasi), serta CSV/JSON yang dibagikan, lewat izin URI sementara.
 - Berkas web disalin otomatis ke `assets/www` oleh tugas Gradle `copyWebAssets`.
