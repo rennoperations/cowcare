@@ -409,7 +409,7 @@
     var rujuk = h.filter(function (e) { return e.hasil.rujuk; }).length;
     var html = last
       ? '<section class="home-hero"><div class="big">' + h.length + ' pemeriksaan tersimpan</div><div class="hsub">' +
-        (rujuk ? rujuk + ' sapi perlu dirujuk ke dokter hewan' : 'Belum ada yang perlu dirujuk ke dokter hewan') + '</div></section>'
+        (rujuk ? rujuk + ' hasil dengan anjuran rujuk ke dokter hewan' : 'Tidak ada hasil dengan anjuran rujuk') + '</div></section>'
       : '<section class="home-hero flat"><div class="big">Belum ada pemeriksaan</div><div class="hsub">Foto mulut sapi, jawab 1 pertanyaan, lalu lihat status triasenya.</div></section>';
     if (last) {
       html += '<div class="card last-card st-' + last.status + '" data-i="' + last.t + '" role="button" tabindex="0">' + ringHtml(last.S, last.status, "sm") +
