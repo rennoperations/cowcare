@@ -108,9 +108,9 @@
     });
   }
   // Sama dengan Resize(256) + CenterCrop(224) saat pelatihan
-  function toTensorRGBA(im) {
+  function toTensorRGBA(im, penuh) {
     var cv = document.getElementById("cv"), ctx = cv.getContext("2d", { willReadFrequently: true });
-    var w = im.naturalWidth, h = im.naturalHeight, side = Math.min(w, h) * 224 / 256;
+    var w = im.naturalWidth, h = im.naturalHeight, side = Math.min(w, h) * (penuh ? 1 : 224 / 256);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 224, 224);
     ctx.drawImage(im, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 224, 224);
@@ -621,7 +621,7 @@
     var sess = S;
     loadImage(src).then(function (im) {
       if (im.naturalWidth * im.naturalHeight > MAX_PIKSEL) throw new Error("ukuran foto terlalu besar");
-      var rgba = toTensorRGBA(im);
+      var rgba = toTensorRGBA(im, !!asli);
       var data = { preview: thumb(im, 480, 0.8), foto: thumb(im, 96, 0.6), ok: false, src: asli || src };
       // foto baru: derajat lama untuk area ini dikosongkan agar dipilih ulang
       if (area === "mulut") { sess.liur = null; sess.lepuhMulut = null; } else sess.lepuhKuku = null;
