@@ -10,7 +10,7 @@ aplikasi **tidak meminta izin INTERNET**, sehingga foto dan riwayat tidak bisa t
 GitHub Actions *Build APK Android*. Unduh `CowCare-apk` dari tab **Actions** → run terbaru → *Artifacts*
 (berisi `CowCare.apk` dan `CowCare-debug.apk`).
 APK untuk dibagikan dilampirkan di halaman [Releases](https://github.com/rennoperations/cowcare/releases); link unduh tetap: `releases/latest/download/CowCare.apk`.
-Workflow melampirkan `CowCare.apk` saat sebuah Release diterbitkan di GitHub (mis. dengan tag `v1.3.2`); membuat tag saja tidak cukup.
+Workflow melampirkan `CowCare.apk` saat sebuah Release diterbitkan di GitHub (mis. dengan tag `v1.3.4`); membuat tag saja tidak cukup.
 
 **Manual.** Buka folder `android/` di Android Studio (JDK 17), lalu *Build → Build APK(s)*. Atau:
 
